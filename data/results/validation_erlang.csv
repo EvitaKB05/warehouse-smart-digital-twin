@@ -1,0 +1,2 @@
+servers,offered_load,rate_per_hour,mean_service_min,total_arrivals,accepted,rejected,analytic_blocking,simulated_blocking,relative_error_pct,tolerance_pct,passed
+4,3.2,120.0,1.6,100000,77150,22850,0.2281449299579469,0.2285,0.15563354492188136,5.0,True

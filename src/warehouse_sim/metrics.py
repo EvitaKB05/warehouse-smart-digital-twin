@@ -128,10 +128,12 @@ class MetricsCollector:
             index = min(len(sorted_cycles) - 1, int(math.ceil(0.95 * len(sorted_cycles))) - 1)
             p95 = sorted_cycles[index]
 
+        pending_total = self.generated - self.placed
         return {
             "placed": placed_count,
+            "placed_total": self.placed,
             "generated": self.generated,
-            "pending": self.generated - self.placed,
+            "pending": pending_total,
             "trucks": self.trucks_arrived,
             "buffer_count": buffer_count,
             "buffer_share": buffer_count / placed_count if placed_count else 0.0,
@@ -148,12 +150,14 @@ class MetricsCollector:
             "k_load": k_load,
             "class_damage_rate": class_damage_rate,
             "class_placed": class_placed,
-            "flow_balanced": (self.generated - self.placed) >= 0,
+            "flow_balanced": pending_total >= 0
+            and self.placed + pending_total == self.generated,
         }
 
 
 AGGREGATE_KEYS = [
     "placed",
+    "placed_total",
     "generated",
     "pending",
     "trucks",
