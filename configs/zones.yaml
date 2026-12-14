@@ -1,0 +1,83 @@
+storage_zones:
+  ambient:
+    capacity: 120
+  fragile:
+    capacity: 45
+  chilled:
+    capacity: 55
+  hazardous:
+    capacity: 25
+  oversized:
+    capacity: 25
+
+buffer:
+  capacity: 40
+
+functional:
+  receiving:
+    docks: 3
+    staging_capacity: 30
+  picking:
+    capacity: 20
+  shipping:
+    docks: 2
+
+classes:
+  primary_zone:
+    ambient: ambient
+    fragile: fragile
+    chilled: chilled
+    hazardous: hazardous
+    oversized: oversized
+  allowed_zones:
+    ambient: [ambient, fragile]
+    fragile: [fragile, ambient]
+    chilled: [chilled]
+    hazardous: [hazardous]
+    oversized: [oversized]
+  categories:
+    ambient: general
+    fragile: fragile
+    chilled: chilled
+    hazardous: hazardous
+    oversized: oversized
+
+damage_risk:
+  ambient:
+    ambient: 0.002
+    fragile: 0.05
+    chilled: 0.30
+    hazardous: 0.30
+    oversized: 0.30
+    buffer: 0.0
+  fragile:
+    ambient: 0.12
+    fragile: 0.002
+    chilled: 0.20
+    hazardous: 0.30
+    oversized: 0.30
+    buffer: 0.0
+  chilled:
+    ambient: 0.45
+    fragile: 0.40
+    chilled: 0.002
+    hazardous: 0.40
+    oversized: 0.40
+    buffer: 0.0
+  hazardous:
+    ambient: 0.60
+    fragile: 0.60
+    chilled: 0.50
+    hazardous: 0.002
+    oversized: 0.60
+    buffer: 0.0
+  oversized:
+    ambient: 0.35
+    fragile: 0.40
+    chilled: 0.40
+    hazardous: 0.40
+    oversized: 0.002
+    buffer: 0.0
+
+baseline_order: [ambient, fragile, chilled, hazardous, oversized]
+adaptive_load_weight: 0.05

@@ -1,0 +1,9 @@
+[project]
+name = "warehouse-sim"
+version = "1.0.0"
+description = "Discrete-event simulation model of a warehouse complex"
+requires-python = ">=3.11"
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]

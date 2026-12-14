@@ -1,0 +1,38 @@
+task1:
+  runs: 30
+  seed_start: 1000
+  scenarios:
+    nominal:
+      arrivals:
+        rate_per_hour: 4.0
+        p_fragile: 0.20
+      service:
+        forklifts: 4
+    peak:
+      arrivals:
+        rate_per_hour: 5.0
+        p_fragile: 0.30
+      service:
+        forklifts: 3
+
+task2:
+  runs: 30
+  seed_start: 1000
+  policy: adaptive
+  forklifts: [2, 3, 4, 5, 6]
+  fragile_share: [0.10, 0.15, 0.20, 0.25, 0.30]
+  rates: [3.0, 4.0, 5.0]
+
+validation:
+  forklifts: 4
+  rate_per_hour: 120.0
+  mean_service_min: 1.6
+  total_arrivals: 100000
+  seed: 42
+
+norms:
+  t_cycle_max_min: 30.0
+  damage_rate_max: 0.01
+  k_load_min: 0.75
+  k_load_max: 0.85
+  throughput_min: 40.0

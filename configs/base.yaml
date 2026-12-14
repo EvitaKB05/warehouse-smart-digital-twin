@@ -1,0 +1,29 @@
+simulation:
+  duration_hours: 8.0
+  warmup_hours: 1.0
+  retry_interval_sec: 1.0
+
+arrivals:
+  rate_per_hour: 4.0
+  pallets_mean: 20.0
+  pallets_std: 5.0
+  p_fragile: 0.20
+  p_chilled: 0.15
+  p_hazardous: 0.05
+  p_oversized: 0.10
+
+service:
+  forklifts: 4
+  unload_time_min: 1.0
+  move_time_min:
+    min: 0.8
+    mode: 1.5
+    max: 2.5
+  pack_time_min: 0.5
+  ship_load_time_min: 0.75
+
+storage:
+  dwell_time_min:
+    min: 30
+    mode: 90
+    max: 180
