@@ -14,7 +14,7 @@ from warehouse_sim.simulation import simulate
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--policy", default="adaptive")
-    parser.add_argument("--seed", type=int, default=42)
+    parser.add_argument("--seed", type=int, default=1000)
     args = parser.parse_args()
 
     result = simulate(load_config(), args.policy, seed=args.seed, keep_events=True)
