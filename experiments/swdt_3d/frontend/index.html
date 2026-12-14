@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SWDT 3D prototype</title>
+  </head>
+  <body>
+    <canvas id="scene"></canvas>
+    <div id="labels"></div>
+    <div id="ui">
+      <header class="topbar">
+        <div class="brand">
+          <div class="brand-title">Warehouse Smart Digital Twin</div>
+          <div class="brand-sub">3D-прототип визуализации имитационной модели</div>
+        </div>
+        <div class="policy-switch" id="policy-switch">
+          <button data-policy="baseline">Baseline</button>
+          <button data-policy="zonal">Zonal</button>
+          <button data-policy="adaptive" class="active">Adaptive</button>
+        </div>
+        <div class="clock" id="clock">00:00:00</div>
+      </header>
+
+      <aside class="panel left-panel">
+        <div class="panel-title">Параметры прогона</div>
+        <div class="meta-row"><span>Режим</span><b>Пиковый</b></div>
+        <div class="meta-row"><span>Интенсивность</span><b id="meta-rate">5 маш./ч</b></div>
+        <div class="meta-row"><span>Погрузчики</span><b id="meta-forklifts">4</b></div>
+        <div class="meta-row"><span>Доля хрупких</span><b id="meta-fragile">30 %</b></div>
+        <div class="panel-title second">Показатели прогона</div>
+        <div class="kpi-grid">
+          <div class="kpi"><span>T_цикл</span><b id="kpi-tcycle">-</b></div>
+          <div class="kpi"><span>Ущерб</span><b id="kpi-damage">-</b></div>
+          <div class="kpi"><span>Загрузка</span><b id="kpi-kload">-</b></div>
+          <div class="kpi"><span>Поток</span><b id="kpi-throughput">-</b></div>
+        </div>
+        <div class="legend">
+          <div class="legend-title">Классы грузов</div>
+          <div class="legend-item"><i style="background:#5b9bd5"></i>Обычные</div>
+          <div class="legend-item"><i style="background:#ed7d31"></i>Хрупкие</div>
+          <div class="legend-item"><i style="background:#70ad47"></i>Охлаждённые</div>
+          <div class="legend-item"><i style="background:#c00000"></i>Опасные</div>
+          <div class="legend-item"><i style="background:#8064a2"></i>Крупногабаритные</div>
+        </div>
+      </aside>
+
+      <aside class="panel right-panel">
+        <div class="panel-title">Текущее состояние</div>
+        <div class="stat-row"><span>Машин в обработке</span><b id="live-trucks">0</b></div>
+        <div class="stat-row"><span>На складе</span><b id="live-placed">0</b></div>
+        <div class="stat-row"><span>В буфере</span><b id="live-buffer">0</b></div>
+        <div class="stat-row"><span>Инцидентов ущерба</span><b id="live-damaged" class="danger">0</b></div>
+        <div class="stat-row"><span>Отгружено паллет</span><b id="live-shipped">0</b></div>
+        <div class="panel-title second">Камера</div>
+        <div class="camera-buttons">
+          <button data-cam="overview">Обзор</button>
+          <button data-cam="top">Сверху</button>
+          <button data-cam="fragile">Хрупкая зона</button>
+        </div>
+        <div class="incident-title">Последние инциденты</div>
+        <div id="incident-list" class="incident-list"></div>
+      </aside>
+
+      <footer class="timeline">
+        <button id="play-btn">Пауза</button>
+        <input id="seek" type="range" min="0" max="100" step="1" value="0" />
+        <div class="speed-group" id="speed-group">
+          <button data-speed="30">30x</button>
+          <button data-speed="60">60x</button>
+          <button data-speed="120" class="active">120x</button>
+          <button data-speed="300">300x</button>
+        </div>
+      </footer>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
