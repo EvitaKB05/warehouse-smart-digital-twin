@@ -1,0 +1,163 @@
+{
+  "metrics": {
+    "placed": 651,
+    "placed_total": 691,
+    "generated": 724,
+    "pending": 33,
+    "trucks": 37,
+    "buffer_count": 4,
+    "buffer_share": 0.006144393241167435,
+    "max_buffer_load": 4,
+    "throughput": 93.0,
+    "throughput_shipped": 70.14285714285714,
+    "t_cycle_mean_min": 20.18152639839142,
+    "t_cycle_p95_min": 39.76475166021713,
+    "damage_count": 2,
+    "damage_rate": 0.0030721966205837174,
+    "damage_rate_storage": 0.0030911901081916537,
+    "k_load": 0.8747366742550194,
+    "flow_balanced": true,
+    "policy": "adaptive",
+    "seed": 42,
+    "forklifts": 5,
+    "rate_per_hour": 4.0,
+    "p_fragile": 0.2,
+    "class_damage_rate_ambient": 0.0,
+    "class_damage_rate_fragile": 0.016129032258064516,
+    "class_damage_rate_chilled": 0.0,
+    "class_damage_rate_hazardous": 0.0,
+    "class_damage_rate_oversized": 0.0,
+    "class_placed_ambient": 316,
+    "class_placed_fragile": 124,
+    "class_placed_chilled": 106,
+    "class_placed_hazardous": 33,
+    "class_placed_oversized": 72
+  },
+  "event_sample": [
+    {
+      "time_sec": 1091.771,
+      "kind": "placement",
+      "pallet": 1,
+      "storage_class": "oversized",
+      "zone": "oversized",
+      "damaged": false,
+      "t_cycle_min": 2.26
+    },
+    {
+      "time_sec": 1134.09,
+      "kind": "placement",
+      "pallet": 2,
+      "storage_class": "ambient",
+      "zone": "ambient",
+      "damaged": false,
+      "t_cycle_min": 2.96
+    },
+    {
+      "time_sec": 1256.994,
+      "kind": "placement",
+      "pallet": 3,
+      "storage_class": "chilled",
+      "zone": "chilled",
+      "damaged": false,
+      "t_cycle_min": 5.01
+    },
+    {
+      "time_sec": 1307.706,
+      "kind": "placement",
+      "pallet": 4,
+      "storage_class": "fragile",
+      "zone": "fragile",
+      "damaged": false,
+      "t_cycle_min": 5.86
+    },
+    {
+      "time_sec": 1383.631,
+      "kind": "placement",
+      "pallet": 5,
+      "storage_class": "chilled",
+      "zone": "chilled",
+      "damaged": false,
+      "t_cycle_min": 7.12
+    },
+    {
+      "time_sec": 1426.357,
+      "kind": "placement",
+      "pallet": 6,
+      "storage_class": "ambient",
+      "zone": "ambient",
+      "damaged": false,
+      "t_cycle_min": 7.83
+    },
+    {
+      "time_sec": 1463.136,
+      "kind": "placement",
+      "pallet": 7,
+      "storage_class": "ambient",
+      "zone": "ambient",
+      "damaged": false,
+      "t_cycle_min": 8.45
+    },
+    {
+      "time_sec": 1480.346,
+      "kind": "placement",
+      "pallet": 8,
+      "storage_class": "ambient",
+      "zone": "ambient",
+      "damaged": false,
+      "t_cycle_min": 8.73
+    },
+    {
+      "time_sec": 1586.538,
+      "kind": "placement",
+      "pallet": 9,
+      "storage_class": "oversized",
+      "zone": "oversized",
+      "damaged": false,
+      "t_cycle_min": 10.5
+    },
+    {
+      "time_sec": 1618.899,
+      "kind": "placement",
+      "pallet": 10,
+      "storage_class": "fragile",
+      "zone": "fragile",
+      "damaged": false,
+      "t_cycle_min": 11.04
+    },
+    {
+      "time_sec": 4555.548,
+      "kind": "shipment",
+      "pallet": 28,
+      "storage_class": "fragile",
+      "zone": "fragile"
+    },
+    {
+      "time_sec": 4902.697,
+      "kind": "shipment",
+      "pallet": 7,
+      "storage_class": "ambient",
+      "zone": "ambient"
+    },
+    {
+      "time_sec": 5018.034,
+      "kind": "shipment",
+      "pallet": 8,
+      "storage_class": "ambient",
+      "zone": "ambient"
+    },
+    {
+      "time_sec": 5271.586,
+      "kind": "shipment",
+      "pallet": 5,
+      "storage_class": "chilled",
+      "zone": "chilled"
+    },
+    {
+      "time_sec": 5456.059,
+      "kind": "shipment",
+      "pallet": 16,
+      "storage_class": "chilled",
+      "zone": "chilled"
+    }
+  ]
+}
