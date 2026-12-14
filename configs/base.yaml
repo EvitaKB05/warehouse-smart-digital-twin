@@ -13,7 +13,7 @@ arrivals:
   p_oversized: 0.10
 
 service:
-  forklifts: 4
+  forklifts: 5
   unload_time_min: 1.0
   move_time_min:
     min: 0.8

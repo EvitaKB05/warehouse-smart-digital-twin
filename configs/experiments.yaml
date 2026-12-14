@@ -7,13 +7,13 @@ task1:
         rate_per_hour: 4.0
         p_fragile: 0.20
       service:
-        forklifts: 4
+        forklifts: 5
     peak:
       arrivals:
         rate_per_hour: 5.0
         p_fragile: 0.30
       service:
-        forklifts: 3
+        forklifts: 4
 
 task2:
   runs: 30
