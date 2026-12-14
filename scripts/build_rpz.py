@@ -38,6 +38,10 @@ class ReportBuilder:
         section.left_margin = Cm(3.0)
         section.right_margin = Cm(1.5)
 
+        update_fields = OxmlElement("w:updateFields")
+        update_fields.set(qn("w:val"), "true")
+        self.doc.settings.element.append(update_fields)
+
         normal = self.doc.styles["Normal"]
         normal.font.name = "Times New Roman"
         normal.font.size = Pt(14)
