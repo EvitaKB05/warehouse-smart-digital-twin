@@ -58,9 +58,30 @@
           <button data-cam="top">Сверху</button>
           <button data-cam="fragile">Хрупкая зона</button>
         </div>
+        <div class="panel-title second">Фокус на зоне</div>
+        <div class="zone-list" id="zone-list">
+          <button data-zone="ambient">Обычная</button>
+          <button data-zone="fragile">Хрупкая</button>
+          <button data-zone="chilled">Охлаждённая</button>
+          <button data-zone="hazardous">Опасные</button>
+          <button data-zone="oversized">Крупногабарит</button>
+          <button data-zone="buffer">Буфер</button>
+          <button data-zone="staging">Стейдинг</button>
+          <button data-zone="picking">Комплектация</button>
+        </div>
+        <div class="zone-card">
+          <div class="zone-card-title" id="zone-card-title">Зона не выбрана</div>
+          <div class="zone-card-body" id="zone-card-body">Нажмите на зону на складе или выберите из списка</div>
+          <div class="zone-actions">
+            <button id="zone-focus-btn">К зоне</button>
+            <button id="zone-inside-btn">Внутри</button>
+            <button id="zone-reset-btn">Сброс</button>
+          </div>
+        </div>
         <div class="incident-title">Последние инциденты</div>
         <div id="incident-list" class="incident-list"></div>
       </aside>
+      <div class="hint">ЛКМ: вращение по 3 осям · колесо: масштаб · ПКМ: перенос · клик по зоне: фокус</div>
 
       <footer class="timeline">
         <button id="play-btn">Пауза</button>

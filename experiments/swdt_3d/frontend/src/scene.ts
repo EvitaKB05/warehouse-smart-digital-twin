@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { TrackballControls } from "three/addons/controls/TrackballControls.js";
 import { CSS2DObject, CSS2DRenderer } from "three/addons/renderers/CSS2DRenderer.js";
 import {
   ZONE_DEFS,
@@ -24,17 +24,31 @@ export class WarehouseScene {
   private camera: THREE.PerspectiveCamera;
   private renderer: THREE.WebGLRenderer;
   private labelRenderer: CSS2DRenderer;
-  private controls: OrbitControls;
+  private controls: TrackballControls;
   private zoneVisuals = new Map<string, ZoneVisual>();
+  private zonePads: THREE.Mesh[] = [];
   private forklifts: THREE.Group[] = [];
   private trucks: THREE.Group[] = [];
-  private carriedGroup = new THREE.Group();
   private palletMesh: THREE.InstancedMesh;
   private palletMax = 800;
   private markers: THREE.Mesh[] = [];
+  private selectionOutline: THREE.LineSegments;
+  private selectedZone: string | null = null;
   private dummy = new THREE.Object3D();
   private tmpColor = new THREE.Color();
-  private lastStoredByZone = new Map<string, number>();
+  private raycaster = new THREE.Raycaster();
+  private pointerDown = new THREE.Vector2();
+  private flight:
+    | {
+        startPos: THREE.Vector3;
+        endPos: THREE.Vector3;
+        startTarget: THREE.Vector3;
+        endTarget: THREE.Vector3;
+        startTime: number;
+        duration: number;
+      }
+    | null = null;
+  onZoneFocus?: (zone: string) => void;
 
   constructor(canvas: HTMLCanvasElement, labelContainer: HTMLElement) {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
@@ -56,19 +70,33 @@ export class WarehouseScene {
     dir.position.set(36, 56, 28);
     this.scene.add(dir);
 
-    this.controls = new OrbitControls(this.camera, canvas);
-    this.controls.enableDamping = true;
-    this.controls.dampingFactor = 0.08;
-    this.controls.minDistance = 12;
-    this.controls.maxDistance = 115;
-    this.controls.maxPolarAngle = Math.PI / 2.05;
-    this.setCameraPreset("overview");
+    this.controls = new TrackballControls(this.camera, canvas);
+    this.controls.rotateSpeed = 3.0;
+    this.controls.zoomSpeed = 1.2;
+    this.controls.panSpeed = 0.8;
+    this.controls.staticMoving = false;
+    this.controls.dynamicDampingFactor = 0.12;
+    this.controls.minDistance = 2;
+    this.controls.maxDistance = 140;
+    this.controls.handleResize();
 
     this.buildFloor();
     this.buildZones();
     this.buildDocks();
     this.buildTrucks();
     this.buildForklifts();
+
+    const selectionGeometry = new THREE.EdgesGeometry(new THREE.BoxGeometry(1, 0.14, 1));
+    this.selectionOutline = new THREE.LineSegments(
+      selectionGeometry,
+      new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.95 })
+    );
+    this.selectionOutline.visible = false;
+    this.scene.add(this.selectionOutline);
+
+    this.setCameraPreset("overview", true);
+    canvas.addEventListener("pointerdown", this.handlePointerDown);
+    canvas.addEventListener("pointerup", this.handlePointerUp);
 
     const palletGeometry = new THREE.BoxGeometry(0.62, 0.42, 0.62);
     const palletMaterial = new THREE.MeshStandardMaterial({ roughness: 0.82, metalness: 0.04 });
@@ -150,6 +178,8 @@ export class WarehouseScene {
       });
       const pad = new THREE.Mesh(geometry, material);
       pad.position.set(def.x, 0.04, def.z);
+      pad.userData.zone = def.name;
+      this.zonePads.push(pad);
       this.scene.add(pad);
 
       const edges = new THREE.LineSegments(
@@ -443,7 +473,11 @@ export class WarehouseScene {
         const capacity = this.getCapacity(name);
         text = `<b>${def.label}</b><span>${load} / ${capacity}</span>`;
         const ratio = capacity > 0 ? load / capacity : 0;
-        visual.material.opacity = 0.22 + Math.min(0.3, ratio * 0.32);
+        let opacity = 0.22 + Math.min(0.3, ratio * 0.32);
+        if (this.selectedZone) {
+          opacity = this.selectedZone === name ? 0.5 : opacity * 0.55;
+        }
+        visual.material.opacity = opacity;
       } else if (name === "staging") {
         text = `<b>${def.label}</b><span>${snapshot.staging.size} / 30</span>`;
       }
@@ -477,29 +511,124 @@ export class WarehouseScene {
     return fallback[name] ?? 0;
   }
 
-  setCameraPreset(name: string): void {
-    if (name === "top") {
-      this.camera.position.set(0, 62, 0.01);
-      this.controls.target.set(0, 0, 0);
-    } else if (name === "fragile") {
-      this.camera.position.set(0, 19, 28);
-      this.controls.target.set(0, 0, 8);
+  setCameraPreset(name: string, immediate = false): void {
+    const presets: Record<string, { pos: THREE.Vector3; target: THREE.Vector3 }> = {
+      top: { pos: new THREE.Vector3(0, 62, 0.01), target: new THREE.Vector3(0, 0, 0) },
+      fragile: { pos: new THREE.Vector3(0, 19, 28), target: new THREE.Vector3(0, 0, 8) },
+      overview: { pos: new THREE.Vector3(48, 37, 51), target: new THREE.Vector3(0, 0, 0) },
+    };
+    const preset = presets[name] ?? presets.overview;
+    this.selectedZone = null;
+    this.updateSelectionVisual();
+    if (immediate) {
+      this.camera.position.copy(preset.pos);
+      this.controls.target.copy(preset.target);
+      this.controls.update();
     } else {
-      this.camera.position.set(48, 37, 51);
-      this.controls.target.set(0, 0, 0);
+      this.flyTo(preset.pos, preset.target, 650);
     }
-    this.controls.update();
   }
+
+  focusZone(name: string, mode: "zone" | "inside" = "zone"): void {
+    const def = ZONE_DEFS[name];
+    if (!def) return;
+    const target = new THREE.Vector3(def.x, mode === "inside" ? 0.6 : 0.5, def.z);
+    let position: THREE.Vector3;
+    if (mode === "inside") {
+      position = new THREE.Vector3(
+        def.x - def.w * 0.33,
+        2.4,
+        def.z - def.d * 0.33
+      );
+    } else {
+      const span = Math.max(def.w, def.d);
+      const distance = span * 1.05 + 8;
+      position = new THREE.Vector3(
+        def.x + distance * 0.75,
+        8 + span * 0.55,
+        def.z + distance * 0.85
+      );
+    }
+    this.selectedZone = name;
+    this.updateSelectionVisual();
+    this.flyTo(position, target, 700);
+  }
+
+  private flyTo(position: THREE.Vector3, target: THREE.Vector3, duration: number): void {
+    this.flight = {
+      startPos: this.camera.position.clone(),
+      endPos: position.clone(),
+      startTarget: this.controls.target.clone(),
+      endTarget: target.clone(),
+      startTime: performance.now(),
+      duration,
+    };
+  }
+
+  private updateFlight(): void {
+    if (!this.flight) return;
+    const elapsed = performance.now() - this.flight.startTime;
+    const t = Math.max(0, Math.min(1, elapsed / this.flight.duration));
+    const ease = t * t * (3 - 2 * t);
+    this.camera.position.lerpVectors(this.flight.startPos, this.flight.endPos, ease);
+    this.controls.target.lerpVectors(this.flight.startTarget, this.flight.endTarget, ease);
+    if (t >= 1) {
+      this.flight = null;
+    }
+  }
+
+  private updateSelectionVisual(): void {
+    for (const [name, visual] of this.zoneVisuals.entries()) {
+      const selected = this.selectedZone === name;
+      visual.material.emissive.setHex(selected ? visual.def.color : 0x000000);
+      visual.material.emissiveIntensity = selected ? 0.55 : 0;
+      visual.label.classList.toggle("selected", selected);
+    }
+    if (this.selectedZone && ZONE_DEFS[this.selectedZone]) {
+      const def = ZONE_DEFS[this.selectedZone];
+      this.selectionOutline.scale.set(def.w + 0.4, 1, def.d + 0.4);
+      this.selectionOutline.position.set(def.x, 0.14, def.z);
+      this.selectionOutline.visible = true;
+    } else {
+      this.selectionOutline.visible = false;
+    }
+  }
+
+  private handlePointerDown = (event: PointerEvent): void => {
+    this.pointerDown.set(event.clientX, event.clientY);
+  };
+
+  private handlePointerUp = (event: PointerEvent): void => {
+    if (Math.hypot(event.clientX - this.pointerDown.x, event.clientY - this.pointerDown.y) > 5) {
+      return;
+    }
+    const rect = this.renderer.domElement.getBoundingClientRect();
+    const ndc = new THREE.Vector2(
+      ((event.clientX - rect.left) / rect.width) * 2 - 1,
+      -((event.clientY - rect.top) / rect.height) * 2 + 1
+    );
+    this.raycaster.setFromCamera(ndc, this.camera);
+    const hits = this.raycaster.intersectObjects(this.zonePads, false);
+    if (hits.length > 0) {
+      const zone = hits[0].object.userData.zone as string;
+      this.focusZone(zone, "zone");
+      this.onZoneFocus?.(zone);
+    }
+  };
 
   private resize = (): void => {
     this.camera.aspect = window.innerWidth / window.innerHeight;
     this.camera.updateProjectionMatrix();
     this.renderer.setSize(window.innerWidth, window.innerHeight);
     this.labelRenderer.setSize(window.innerWidth, window.innerHeight);
+    this.controls.handleResize();
   };
 
   render(): void {
+    this.updateFlight();
     this.controls.update();
+    const distance = this.camera.position.distanceTo(this.controls.target);
+    this.labelRenderer.domElement.style.opacity = distance < 9 ? "0.35" : "1";
     this.renderer.render(this.scene, this.camera);
     this.labelRenderer.render(this.scene, this.camera);
   }

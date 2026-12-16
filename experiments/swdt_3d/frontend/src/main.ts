@@ -1,7 +1,7 @@
 import "./style.css";
 import { WarehouseScene } from "./scene";
 import { TracePlayer, type Snapshot, type Trace, type TraceMeta } from "./playback";
-import { CLASS_LABELS } from "./layout";
+import { CLASS_LABELS, ZONE_DEFS } from "./layout";
 
 type Policy = "baseline" | "zonal" | "adaptive";
 
@@ -40,6 +40,8 @@ async function main(): Promise<void> {
   const initialSpeed = Number(params.get("speed") ?? "120");
   const paused = params.get("paused") === "1" || initialSpeed === 0;
   const cameraPreset = params.get("cam") ?? "overview";
+  const initialZone = params.get("zone");
+  const initialInside = params.get("inside") === "1";
 
   const traces: Partial<Record<Policy, Trace>> = {};
   await Promise.all(
@@ -59,7 +61,9 @@ async function main(): Promise<void> {
   const labels = el<HTMLDivElement>("labels");
   const scene = new WarehouseScene(canvas, labels);
   scene.setCapacities(player.meta.storage_zones, player.meta.buffer_capacity);
-  scene.setCameraPreset(cameraPreset);
+  scene.setCameraPreset(cameraPreset, true);
+
+  let selectedZone: string | null = initialZone && ZONE_DEFS[initialZone] ? initialZone : null;
 
   const clock = el<HTMLDivElement>("clock");
   const playButton = el<HTMLButtonElement>("play-btn");
@@ -67,6 +71,12 @@ async function main(): Promise<void> {
   const policySwitch = el<HTMLDivElement>("policy-switch");
   const speedGroup = el<HTMLDivElement>("speed-group");
   const incidentList = el<HTMLDivElement>("incident-list");
+  const zoneList = el<HTMLDivElement>("zone-list");
+  const zoneCardTitle = el<HTMLDivElement>("zone-card-title");
+  const zoneCardBody = el<HTMLDivElement>("zone-card-body");
+  const zoneFocusButton = el<HTMLButtonElement>("zone-focus-btn");
+  const zoneInsideButton = el<HTMLButtonElement>("zone-inside-btn");
+  const zoneResetButton = el<HTMLButtonElement>("zone-reset-btn");
 
   const metaRate = el<HTMLElement>("meta-rate");
   const metaForklifts = el<HTMLElement>("meta-forklifts");
@@ -107,10 +117,52 @@ async function main(): Promise<void> {
       .join("");
   }
 
+  function updateZoneButtons(): void {
+    for (const button of Array.from(zoneList.querySelectorAll<HTMLButtonElement>("button"))) {
+      button.classList.toggle("active", button.dataset.zone === selectedZone);
+    }
+  }
+
+  function updateZoneCard(snapshot: Snapshot): void {
+    if (!selectedZone || !ZONE_DEFS[selectedZone]) {
+      zoneCardTitle.textContent = "Зона не выбрана";
+      zoneCardBody.textContent = "Нажмите на зону на складе или выберите из списка";
+      return;
+    }
+    const def = ZONE_DEFS[selectedZone];
+    zoneCardTitle.textContent = def.label;
+    if (selectedZone === "staging") {
+      zoneCardBody.innerHTML = `Паллет в стейджинге: <b>${snapshot.staging.size} / 30</b>`;
+      return;
+    }
+    if (selectedZone === "picking") {
+      zoneCardBody.innerHTML = `Зона комплектации и упаковки: <b>20 паллет</b>`;
+      return;
+    }
+    const inZone = Array.from(snapshot.stored.values()).filter((pallet) => pallet.zone === selectedZone);
+    const capacity =
+      selectedZone === "buffer"
+        ? player.meta.buffer_capacity
+        : (player.meta.storage_zones[selectedZone] ?? 0);
+    const counts = new Map<string, number>();
+    for (const pallet of inZone) {
+      counts.set(pallet.storageClass, (counts.get(pallet.storageClass) ?? 0) + 1);
+    }
+    const incidents = snapshot.incidents.filter((incident) => incident.zone === selectedZone).length;
+    const classText = Array.from(counts.entries())
+      .map(([storageClass, count]) => `${CLASS_LABELS[storageClass] ?? storageClass}: ${count}`)
+      .join(", ");
+    zoneCardBody.innerHTML =
+      `Загрузка: <b>${inZone.length} / ${capacity}</b><br>` +
+      `По классам: ${classText || "нет паллет"}<br>` +
+      `Инцидентов ущерба: <b>${incidents}</b>`;
+  }
+
   function renderCurrent(): void {
     const snapshot = player.seek(currentTime);
     scene.update(snapshot);
     scene.render();
+    updateZoneCard(snapshot);
 
     liveTrucks.textContent = String(snapshot.activeTrucks.size);
     livePlaced.textContent = String(snapshot.stored.size);
@@ -158,8 +210,49 @@ async function main(): Promise<void> {
   }
 
   for (const button of Array.from(document.querySelectorAll<HTMLButtonElement>("[data-cam]"))) {
-    button.addEventListener("click", () => scene.setCameraPreset(button.dataset.cam ?? "overview"));
+    button.addEventListener("click", () => {
+      selectedZone = null;
+      updateZoneButtons();
+      scene.setCameraPreset(button.dataset.cam ?? "overview");
+      renderCurrent();
+    });
   }
+
+  function selectZone(zone: string, mode: "zone" | "inside" = "zone"): void {
+    if (!ZONE_DEFS[zone]) return;
+    selectedZone = zone;
+    updateZoneButtons();
+    scene.focusZone(zone, mode);
+    renderCurrent();
+  }
+
+  scene.onZoneFocus = (zone: string) => {
+    selectedZone = zone;
+    updateZoneButtons();
+    renderCurrent();
+  };
+
+  for (const button of Array.from(zoneList.querySelectorAll<HTMLButtonElement>("button"))) {
+    button.addEventListener("click", () => selectZone(button.dataset.zone ?? "", "zone"));
+  }
+  zoneFocusButton.addEventListener("click", () => {
+    if (selectedZone) {
+      scene.focusZone(selectedZone, "zone");
+      renderCurrent();
+    }
+  });
+  zoneInsideButton.addEventListener("click", () => {
+    if (selectedZone) {
+      scene.focusZone(selectedZone, "inside");
+      renderCurrent();
+    }
+  });
+  zoneResetButton.addEventListener("click", () => {
+    selectedZone = null;
+    updateZoneButtons();
+    scene.setCameraPreset("overview");
+    renderCurrent();
+  });
 
   playButton.addEventListener("click", () => {
     if (currentTime >= player.duration) {
@@ -177,6 +270,10 @@ async function main(): Promise<void> {
   });
 
   updateMeta(player.meta);
+  updateZoneButtons();
+  if (selectedZone) {
+    scene.focusZone(selectedZone, initialInside ? "inside" : "zone");
+  }
   renderCurrent();
 
   function loop(timestamp: number): void {
